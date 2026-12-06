@@ -1,7 +1,9 @@
 CREATE DATABASE gestion_huertos;
+  CHARACTER SET utf8mb4
+  COLLATE utf8mb4_unicode_ci;
 USE gestion_huertos;
 
-CREATE TABLE usuarios (
+CREATE TABLE IF NOT EXISTS usuarios (
     id INT AUTO_INCREMENT PRIMARY KEY,
     nombre VARCHAR(100) NOT NULL,
     apellido VARCHAR(100) NOT NULL,
@@ -9,7 +11,8 @@ CREATE TABLE usuarios (
     telefono VARCHAR(20),
     fecha_nacimiento DATE,
     genero ENUM('M', 'F', 'Otro') DEFAULT 'Otro'
-);
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;;
+
 INSERT INTO usuarios (nombre, apellido, email, telefono, fecha_nacimiento, genero) VALUES
 ('Alessandro', 'Aguayo', 'alessandro.aguayo@email.com', '70000001', '2000-01-15', 'M'),
 ('Maximo Javier', 'Quispe Cruz', 'maximo.quispe@email.com', '70000002', '1999-05-22', 'M'),
@@ -38,7 +41,7 @@ CREATE TABLE IF NOT EXISTS parcelas (
     CONSTRAINT fk_parcela_huerto 
         FOREIGN KEY (id_huerto) REFERENCES huertos(id_huerto) 
         ON DELETE CASCADE 
-        ON UPDATE CASCADE
+        ON UPDATE  
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 --Datos de prueba
@@ -109,15 +112,16 @@ INSERT INTO siembras (id_parcela, id_cultivo, id_usuario, fecha_siembra, fecha_e
 
 -- Tabla cosechas (relacionada con siembras)
 CREATE TABLE IF NOT EXISTS cosechas (
-    id_cosecha         INT AUTO_INCREMENT PRIMARY KEY,
-    id_siembra         INT NOT NULL,
-    fecha_cosecha      DATE NOT NULL,
+    id_cosecha INT AUTO_INCREMENT PRIMARY KEY,
+    id_siembra INT NOT NULL,
+    fecha_cosecha DATE NOT NULL,
     cantidad_cosechada DECIMAL(10,2) NOT NULL,
-    unidad             VARCHAR(20) DEFAULT 'kg',
-    observaciones      VARCHAR(255),
+    unidad VARCHAR(20) DEFAULT 'kg',
+    observaciones VARCHAR(255),
     CONSTRAINT fk_cosecha_siembra
         FOREIGN KEY (id_siembra) REFERENCES siembras(id_siembra)
         ON DELETE CASCADE
+        ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- Datos de prueba (ajustar id_siembra a los reales)
