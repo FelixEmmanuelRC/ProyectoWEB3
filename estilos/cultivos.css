@@ -1,0 +1,139 @@
+/* Estilos exclusivos para cultivos.html */
+body {
+    font-family: Arial, sans-serif;
+    background-color: #f3f7f4;
+    color: #1e2923;
+    max-width: 1050px;
+    margin: 0 auto;
+    padding: 20px;
+}
+
+h1 {
+    color: #1b4332;
+    margin-bottom: 12px;
+}
+
+h2 {
+    color: #2d6a4f;
+    font-size: 1.15rem;
+    margin-bottom: 10px;
+}
+
+nav {
+    margin-bottom: 16px;
+}
+
+nav a {
+    color: #2d6a4f;
+    text-decoration: none;
+    font-weight: bold;
+}
+
+nav a:hover {
+    text-decoration: underline;
+}
+
+hr {
+    border: 0;
+    border-top: 1px solid #d5dfd8;
+    margin: 18px 0;
+}
+
+section {
+    background: #ffffff;
+    border: 1px solid #d5dfd8;
+    border-radius: 8px;
+    padding: 16px;
+    margin-bottom: 16px;
+}
+
+label {
+    display: inline-block;
+    width: 170px;
+    font-weight: bold;
+    color: #1b4332;
+}
+
+input[type="text"],
+input[type="password"],
+input[type="number"] {
+    padding: 6px 10px;
+    border: 1px solid #b8c7bd;
+    border-radius: 5px;
+    min-width: 220px;
+}
+
+input:focus {
+    outline: none;
+    border-color: #40916c;
+}
+
+button {
+    padding: 7px 14px;
+    border: none;
+    border-radius: 5px;
+    background-color: #2d6a4f;
+    color: #ffffff;
+    font-weight: bold;
+    cursor: pointer;
+    margin-right: 4px;
+}
+
+button:hover {
+    background-color: #1b4332;
+}
+
+/* Botones de fila en #tablaCultivosCrud */
+#tablaCultivosCrud button:nth-of-type(1) {
+    background-color: #1d4ed8;
+}
+
+#tablaCultivosCrud button:nth-of-type(2) {
+    background-color: #d97706;
+}
+
+#tablaCultivosCrud button:nth-of-type(3) {
+    background-color: #c1121f;
+}
+
+/* Tabla de cultivos */
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 10px;
+}
+
+th {
+    background-color: #1b4332;
+    color: #ffffff;
+    text-align: left;
+    padding: 9px 10px;
+}
+
+td {
+    padding: 8px 10px;
+    border-bottom: 1px solid #e2e8e4;
+}
+
+#tablaCultivosCrud tr:nth-child(even) {
+    background-color: #f8fbf9;
+}
+
+#tablaCultivosCrud tr:hover {
+    background-color: #e8f5ec;
+}
+
+/* Salida de estado JWT y búsqueda por ID */
+#estadoToken,
+#resultadoCultivoId {
+    margin-top: 10px;
+    padding: 8px 12px;
+    background-color: #edf7f0;
+    border-left: 4px solid #40916c;
+    border-radius: 4px;
+}
+
+#estadoToken:empty,
+#resultadoCultivoId:empty {
+    display: none;
+}
