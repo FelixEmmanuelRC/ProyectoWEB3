@@ -191,3 +191,4 @@ def eliminar_cultivo(id_cultivo):
     mysql.connection.commit()
     cursor.close()
     return jsonify({"mensaje": "Cultivo eliminado", "id_cultivo": id_cultivo}), 200
+  

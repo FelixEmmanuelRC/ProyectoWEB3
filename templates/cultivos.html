@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="{{ url_for('static', filename='cultivos.css') }}">   
+    <title>Gestión de Cultivos - CRUD Completo</title>
+</head>
+<body>
+    <h1>Gestión de Cultivos</h1>
+    <nav>
+        <a href="/">Inicio</a> |
+        <a href="/parcelas">Parcelas</a> |
+        <a href="/siembras-cosechas">Siembras y cosechas</a>
+    </nav>
+
+    <hr>
+
+    <!-- 0. LOGIN RÁPIDO PARA TOKEN JWT (Necesario para POST) -->
+    <section>
+        <h2>0. Autenticación JWT (para POST)</h2>
+        <label>Usuario:</label>
+        <input type="text" id="loginUser" value="admin">
+        <label>Contraseña:</label>
+        <input type="password" id="loginPass" value="admin123">
+        <button type="button" onclick="iniciarSesionCultivos()">Obtener Token</button>
+        <button type="button" onclick="cerrarSesionCultivos()">Cerrar Sesión</button>
+        <p id="estadoToken"></p>
+    </section>
+
+    <hr>
+
+    <!-- 1. POST: REGISTRAR NUEVO CULTIVO -->
+    <section>
+        <h2>1. Registrar nuevo cultivo (POST)</h2>
+        <label>Nombre (*):</label>
+        <input type="text" id="postNombre" placeholder="Ej. Papa">
+        <br><br>
+
+        <label>Variedad:</label>
+        <input type="text" id="postVariedad" placeholder="Ej. Huaycha">
+        <br><br>
+
+        <label>Días de cosecha:</label>
+        <input type="number" id="postDias" value="60" min="1">
+        <br><br>
+
+        <label>Descripción:</label>
+        <input type="text" id="postDescripcion" placeholder="Ej. Cultivo de clima frío">
+        <br><br>
+
+        <button type="button" onclick="crearCultivoPost()">Registrar cultivo (POST)</button>
+    </section>
+
+    <hr>
+
+    <!-- 2. GET POR ID: BUSCAR UN CULTIVO -->
+    <section>
+        <h2>2. Buscar cultivo por ID (GET /api/cultivos/&lt;id&gt;)</h2>
+        <label>ID del cultivo:</label>
+        <input type="number" id="buscarCultivoId" min="1" placeholder="Ej. 1">
+        <button type="button" onclick="buscarCultivoPorId()">Buscar (GET)</button>
+        <p id="resultadoCultivoId"></p>
+    </section>
+
+    <hr>
+
+    <!-- 3. PUT: MODIFICACIÓN COMPLETA -->
+    <section>
+        <h2>3. Modificar cultivo completo (PUT /api/cultivos/&lt;id&gt;)</h2>
+        <p><small>Puedes hacer clic en "Editar (PUT)" en la tabla de abajo para rellenar estos campos automáticamente.</small></p>
+        <label>ID (*):</label>
+        <input type="number" id="putId" min="1">
+        <br><br>
+
+        <label>Nombre (*):</label>
+        <input type="text" id="putNombre">
+        <br><br>
+
+        <label>Variedad:</label>
+        <input type="text" id="putVariedad">
+        <br><br>
+
+        <label>Días de cosecha:</label>
+        <input type="number" id="putDias" min="1">
+        <br><br>
+
+        <label>Descripción:</label>
+        <input type="text" id="putDescripcion">
+        <br><br>
+
+        <button type="button" onclick="modificarCultivoPut()">Guardar cambios (PUT)</button>
+    </section>
+
+    <hr>
+
+    <!-- 4. PATCH: ACTUALIZACIÓN PARCIAL -->
+    <section>
+        <h2>4. Actualización parcial (PATCH /api/cultivos/&lt;id&gt;)</h2>
+        <p><small>Solo envía los campos que quieras modificar (deja en blanco los que no quieras tocar).</small></p>
+        <label>ID (*):</label>
+        <input type="number" id="patchId" min="1">
+        <br><br>
+
+        <label>Nuevo nombre (opcional):</label>
+        <input type="text" id="patchNombre">
+        <br><br>
+
+        <label>Nueva variedad (opcional):</label>
+        <input type="text" id="patchVariedad">
+        <br><br>
+
+        <label>Nuevos días de cosecha (opcional):</label>
+        <input type="number" id="patchDias" min="1">
+        <br><br>
+
+        <label>Nueva descripción (opcional):</label>
+        <input type="text" id="patchDescripcion">
+        <br><br>
+
+        <button type="button" onclick="actualizarCultivoPatch()">Aplicar cambio parcial (PATCH)</button>
+    </section>
+
+    <hr>
+
+    <!-- 5. GET TODOS Y DELETE -->
+    <section>
+        <h2>5. Listado de cultivos (GET) y Eliminación (DELETE)</h2>
+        <button type="button" onclick="listarCultivosPagina()">Actualizar listado (GET)</button>
+        <br><br>
+
+        <table border="1">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Nombre</th>
+                    <th>Variedad</th>
+                    <th>Días cosecha</th>
+                    <th>Descripción</th>
+                    <th>Acciones (PUT / PATCH / DELETE)</th>
+                </tr>
+            </thead>
+            <tbody id="tablaCultivosCrud"></tbody>
+        </table>
+    </section>
+
+    <script src="/static/huertos.js"></script>
+    <script>
+        actualizarEstadoTokenUI();
+        listarCultivosPagina();
+    </script>
+</body>
+</html>
