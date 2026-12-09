@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Gestión de Siembras</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="container mt-4">
+    <h2>Gestión de Siembras</h2>
+    
+    <!-- Formulario para Crear / Editar -->
+    <div class="card mb-4">
+        <div class="card-header">Añadir / Actualizar Siembra</div>
+        <div class="card-body">
+            <form id="siembraForm">
+                <input type="hidden" id="id_siembra">
+                <div class="row">
+                    <div class="col-md-3 mb-3">
+                        <label>ID Parcela:</label>
+                        <input type="number" id="id_parcela" class="form-control" required>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <label>ID Cultivo:</label>
+                        <input type="number" id="id_cultivo" class="form-control" required>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <label>ID Usuario (opcional):</label>
+                        <input type="number" id="id_usuario" class="form-control">
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <label>Estado:</label>
+                        <select id="estado" class="form-select">
+                            <option value="activa">Activa</option>
+                            <option value="cosechada">Cosechada</option>
+                            <option value="cancelada">Cancelada</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-md-4 mb-3">
+                        <label>Fecha Siembra:</label>
+                        <input type="date" id="fecha_siembra" class="form-control" required>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label>Fecha Est. Cosecha:</label>
+                        <input type="date" id="fecha_estimada_cosecha" class="form-control">
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label>Observaciones:</label>
+                        <input type="text" id="observaciones" class="form-control">
+                    </div>
+                </div>
+                <button type="button" class="btn btn-primary" onclick="guardarSiembra()">Guardar</button>
+                <button type="button" class="btn btn-secondary" onclick="limpiarFormulario()">Limpiar</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Tabla de Siembras -->
+    <table class="table table-bordered table-striped">
+        <thead class="table-dark">
+            <tr>
+                <th>ID</th>
+                <th>Parcela</th>
+                <th>Cultivo</th>
+                <th>Fecha Siembra</th>
+                <th>Estado</th>
+                <th>Acciones</th>
+            </tr>
+        </thead>
+        <tbody id="tablaSiembras">
+            <!-- Se llena con JS -->
+        </tbody>
+    </table>
+
+    <script>
+        const API_URL = '/api/siembras';
+
+        // 1. GET: Cargar las siembras al iniciar
+        async function cargarSiembras() {
+            const res = await fetch(API_URL);
+            const data = await res.json();
+            const tbody = document.getElementById('tablaSiembras');
+            tbody.innerHTML = '';
+            
+            data.forEach(s => {
+                tbody.innerHTML += `
+                    <tr>
+                        <td>${s.id_siembra}</td>
+                        <td>${s.parcela_nombre || s.id_parcela}</td>
+                        <td>${s.cultivo_nombre || s.id_cultivo}</td>
+                        <td>${s.fecha_siembra}</td>
+                        <td><span class="badge bg-${s.estado === 'activa' ? 'success' : 'secondary'}">${s.estado}</span></td>
+                        <td>
+                            <button class="btn btn-sm btn-warning" onclick="editarSiembra(${s.id_siembra})">Editar</button>
+                            <button class="btn btn-sm btn-danger" onclick="eliminarSiembra(${s.id_siembra})">Eliminar</button>
+                        </td>
+                    </tr>
+                `;
+            });
+        }
+
+        // 2. POST / PUT: Guardar
+        async function guardarSiembra() {
+            const id = document.getElementById('id_siembra').value;
+            const data = {
+                id_parcela: document.getElementById('id_parcela').value,
+                id_cultivo: document.getElementById('id_cultivo').value,
+                id_usuario: document.getElementById('id_usuario').value || null,
+                fecha_siembra: document.getElementById('fecha_siembra').value,
+                fecha_estimada_cosecha: document.getElementById('fecha_estimada_cosecha').value,
+                estado: document.getElementById('estado').value,
+                observaciones: document.getElementById('observaciones').value
+            };
+
+            const method = id ? 'PUT' : 'POST';
+            const url = id ? `${API_URL}/${id}` : API_URL;
+
+            const res = await fetch(url, {
+                method: method,
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+
+            if (res.ok) {
+                alert('Guardado exitosamente');
+                limpiarFormulario();
+                cargarSiembras();
+            } else {
+                alert('Error al guardar');
+            }
+        }
+
+        // 3. DELETE: Eliminar
+        async function eliminarSiembra(id) {
+            if (!confirm('¿Seguro que quieres eliminar esta siembra?')) return;
+            
+            const res = await fetch(`${API_URL}/${id}`, { method: 'DELETE' });
+            if (res.ok) {
+                alert('Eliminado');
+                cargarSiembras();
+            }
+        }
+
+        // 4. Cargar datos en el formulario para editar (parte visual del PUT)
+        async function editarSiembra(id) {
+            // Buscamos los datos actuales (podrías hacer una ruta GET /api/siembras/<id>)
+            const res = await fetch(API_URL);
+            const data = await res.json();
+            const s = data.find(x => x.id_siembra === id);
+            
+            if (s) {
+                document.getElementById('id_siembra').value = s.id_siembra;
+                document.getElementById('id_parcela').value = s.id_parcela;
+                document.getElementById('id_cultivo').value = s.id_cultivo;
+                document.getElementById('id_usuario').value = s.id_usuario || '';
+                document.getElementById('fecha_siembra').value = s.fecha_siembra.split('T')[0]; // Limpiar formato fecha
+                document.getElementById('fecha_estimada_cosecha').value = s.fecha_estimada_cosecha ? s.fecha_estimada_cosecha.split('T')[0] : '';
+                document.getElementById('estado').value = s.estado;
+                document.getElementById('observaciones').value = s.observaciones || '';
+            }
+        }
+
+        function limpiarFormulario() {
+            document.getElementById('siembraForm').reset();
+            document.getElementById('id_siembra').value = '';
+        }
+
+        // Inicializar
+        cargarSiembras();
+    </script>
+</body>
+</html>

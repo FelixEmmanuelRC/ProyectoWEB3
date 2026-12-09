@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Gestión de Parcelas</title>
+  <link rel="stylesheet" href="{{ url_for('estilos', filename='stylesHuertos.css') }}">
+</head>
+<body>
+  <nav>
+    <a href="huertos">Huertos</a> |
+    <a href="parcelas">Parcelas</a>
+  </nav>
+
+  <h1>Parcelas</h1>
+  <p id="mensaje-parcelas"></p>
+
+  <div>
+    <label for="filtro-huerto">Filtrar por huerto:</label>
+    <select id="filtro-huerto">
+      <option value="">Todos los huertos</option>
+    </select>
+  </div>
+
+  <hr>
+
+  <form id="form-parcela">
+    <input type="hidden" id="id_parcela">
+
+    <div>
+      <label for="select-huerto">Huerto:</label>
+      <select id="select-huerto" required>
+        <option value="">Seleccione un huerto</option>
+      </select>
+    </div>
+
+    <div>
+      <label for="codigo_parcela">Código de parcela:</label>
+      <input type="text" id="codigo_parcela" required>
+    </div>
+
+    <div>
+      <label for="area_m2">Área (m²):</label>
+      <input type="number" step="0.01" id="area_m2" required>
+    </div>
+
+    <div>
+      <label for="tipo_suelo">Tipo de suelo:</label>
+      <input type="text" id="tipo_suelo">
+    </div>
+
+    <div>
+      <label>
+        <input type="checkbox" id="disponible" checked>
+        Disponible
+      </label>
+    </div>
+
+    <button type="submit" id="btn-guardar-parcela">Guardar parcela</button>
+    <button type="button" id="btn-cancelar-parcela">Cancelar</button>
+  </form>
+
+  <hr>
+
+  <table border="1">
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Huerto</th>
+        <th>Código</th>
+        <th>Área (m²)</th>
+        <th>Tipo de suelo</th>
+        <th>Disponible</th>
+        <th>Acciones</th>
+      </tr>
+    </thead>
+    <tbody id="tabla-parcelas"></tbody>
+  </table>
+
+  <script type="module" src="{{ url_for('static', filename='huertos.js') }}"></script>
+</body>
+</html>

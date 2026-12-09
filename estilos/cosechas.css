@@ -1,0 +1,45 @@
+:root {
+    --verde-principal: #1e6f43;
+    --verde-oscuro: #155231;
+    --verde-suave: #e9f5ee;
+}
+
+.navbar-huertos {
+    background-color: var(--verde-principal);
+}
+
+.input-auth {
+    width: 260px;
+}
+
+.header-verde {
+    background-color: var(--verde-principal);
+}
+
+.card-modulo {
+    border: none;
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+.btn-huertos {
+    background-color: var(--verde-principal);
+    border-color: var(--verde-principal);
+    color: #ffffff;
+    font-weight: 500;
+}
+
+.btn-huertos:hover {
+    background-color: var(--verde-oscuro);
+    border-color: var(--verde-oscuro);
+    color: #ffffff;
+}
+
+.nav-tabs .nav-link {
+    color: #495057;
+}
+
+.nav-tabs .nav-link.active {
+    color: var(--verde-principal);
+    border-bottom: 3px solid var(--verde-principal);
+}
