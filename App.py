@@ -1,3 +1,4 @@
+<<<<<<< Updated upstream
 import os
 from dotenv import load_dotenv
 from flask import Flask, request, jsonify, render_template, send_from_directory
@@ -531,3 +532,174 @@ def api_eliminar_parcela(id_parcela):
 
 if __name__ == "__main__":
     app.run(debug=True)
+=======
+import os
+from dotenv import load_dotenv
+from flask import Flask, request, jsonify, render_template
+from flask_mysqldb import MySQL
+
+load_dotenv(override=True)
+
+app = Flask(__name__)
+
+# Conexion a la BD (Ahora apuntando a gestion_huertos)
+app.config['MYSQL_HOST'] = os.environ['DB_HOST']
+app.config['MYSQL_USER'] = os.environ['DB_USER']
+app.config['MYSQL_PASSWORD'] = os.environ['DB_PASSWORD']
+app.config['MYSQL_DB'] = os.environ['DB_NAME']
+app.config['MYSQL_CURSORCLASS'] = 'DictCursor'
+
+mysql = MySQL(app)
+
+@app.route('/')
+def inicio():
+    return jsonify({"mensaje": "API Sistema de Gestión de Huertos funcionando correctamente"})
+
+# --- RUTAS DE EJEMPLO PARA TU PROYECTO ---
+
+# 1. Obtener todos los huertos
+@app.route('/api/huertos', methods=['GET'])
+def get_huertos():
+    cur = mysql.connection.cursor()
+    cur.execute("SELECT * FROM huertos")
+    huertos = cur.fetchall()
+    cur.close()
+    return jsonify(huertos)
+
+# 2. Obtener todas las parcelas de un huerto específico (ej: /api/huertos/1/parcelas)
+@app.route('/api/huertos/<int:id_huerto>/parcelas', methods=['GET'])
+def get_parcelas_por_huerto(id_huerto):
+    cur = mysql.connection.cursor()
+    cur.execute("SELECT * FROM parcelas WHERE id_huerto = %s", (id_huerto,))
+    parcelas = cur.fetchall()
+    cur.close()
+    if not parcelas:
+        return jsonify({"mensaje": "No se encontraron parcelas para este huerto"}), 404
+    return jsonify(parcelas)
+
+# 3. Obtener todos los usuarios
+@app.route('/api/usuarios', methods=['GET'])
+def get_usuarios():
+    cur = mysql.connection.cursor()
+    cur.execute("SELECT id, nombre, apellido, email, telefono FROM usuarios")
+    usuarios = cur.fetchall()
+    cur.close()
+    return jsonify(usuarios)
+
+# 4. Obtener el historial de cosechas (usando la consulta JOIN que ya tienes en tu SQL)
+@app.route('/api/cosechas/historial', methods=['GET'])
+def get_historial_cosechas():
+    cur = mysql.connection.cursor()
+    query = """
+        SELECT
+            p.codigo_parcela AS parcela,
+            h.nombre AS huerto,
+            c.nombre AS cultivo,
+            s.fecha_siembra,
+            co.fecha_cosecha,
+            co.cantidad_cosechada,
+            co.unidad
+        FROM cosechas co
+        JOIN siembras s ON co.id_siembra = s.id_siembra
+        JOIN parcelas p ON s.id_parcela = p.id_parcela
+        JOIN huertos h ON p.id_huerto = h.id_huerto
+        JOIN cultivos c ON s.id_cultivo = c.id_cultivo
+        ORDER BY co.fecha_cosecha DESC
+    """
+    cur.execute(query)
+    historial = cur.fetchall()
+    cur.close()
+    return jsonify(historial)
+
+
+# RUTAS PARA LA TABLA SIEMBRAS
+
+
+# 1. GET: Obtener todas las siembras (con datos de parcela y cultivo para que se vea mejor)
+@app.route('/api/siembras', methods=['GET'])
+def get_siembras():
+    cur = mysql.connection.cursor()
+    # Hacemos un JOIN para traer nombres en lugar de solo IDs
+    query = """
+        SELECT s.id_siembra, s.id_parcela, p.codigo_parcela AS parcela_nombre, 
+               s.id_cultivo, c.nombre AS cultivo_nombre, 
+               s.id_usuario, u.nombre AS usuario_nombre,
+               s.fecha_siembra, s.fecha_estimada_cosecha, s.estado, s.observaciones
+        FROM siembras s
+        LEFT JOIN parcelas p ON s.id_parcela = p.id_parcela
+        LEFT JOIN cultivos c ON s.id_cultivo = c.id_cultivo
+        LEFT JOIN usuarios u ON s.id_usuario = u.id
+    """
+    cur.execute(query)
+    siembras = cur.fetchall()
+    cur.close()
+    return jsonify(siembras)
+
+# 2. POST: Crear una nueva siembra
+@app.route('/api/siembras', methods=['POST'])
+def create_siembra():
+    data = request.get_json()
+    
+    # Extraemos los datos que vienen del formulario
+    id_parcela = data.get('id_parcela')
+    id_cultivo = data.get('id_cultivo')
+    id_usuario = data.get('id_usuario') # Puede ser nulo
+    fecha_siembra = data.get('fecha_siembra')
+    fecha_estimada = data.get('fecha_estimada_cosecha')
+    estado = data.get('estado', 'activa')
+    observaciones = data.get('observaciones', '')
+
+    if not id_parcela or not id_cultivo or not fecha_siembra:
+        return jsonify({"error": "Faltan datos obligatorios (parcela, cultivo, fecha)"}), 400
+
+    cur = mysql.connection.cursor()
+    query = """
+        INSERT INTO siembras (id_parcela, id_cultivo, id_usuario, fecha_siembra, fecha_estimada_cosecha, estado, observaciones) 
+        VALUES (%s, %s, %s, %s, %s, %s, %s)
+    """
+    cur.execute(query, (id_parcela, id_cultivo, id_usuario, fecha_siembra, fecha_estimada, estado, observaciones))
+    mysql.connection.commit() # IMPORTANTE: Guardar cambios en la BD
+    cur.close()
+    
+    return jsonify({"mensaje": "Siembra creada exitosamente"}), 201
+
+# 3. PUT: Actualizar una siembra existente (cambiar estado, observaciones o fechas)
+@app.route('/api/siembras/<int:id_siembra>', methods=['PUT'])
+def update_siembra(id_siembra):
+    data = request.get_json()
+    
+    # Asumimos que se envían los datos a actualizar
+    estado = data.get('estado')
+    observaciones = data.get('observaciones')
+    fecha_estimada = data.get('fecha_estimada_cosecha')
+
+    cur = mysql.connection.cursor()
+    query = """
+        UPDATE siembras 
+        SET estado = %s, observaciones = %s, fecha_estimada_cosecha = %s 
+        WHERE id_siembra = %s
+    """
+    cur.execute(query, (estado, observaciones, fecha_estimada, id_siembra))
+    mysql.connection.commit()
+    cur.close()
+    
+    return jsonify({"mensaje": f"Siembra {id_siembra} actualizada correctamente"})
+
+# 4. DELETE: Eliminar una siembra
+@app.route('/api/siembras/<int:id_siembra>', methods=['DELETE'])
+def delete_siembra(id_siembra):
+    cur = mysql.connection.cursor()
+    query = "DELETE FROM siembras WHERE id_siembra = %s"
+    cur.execute(query, (id_siembra,))
+    mysql.connection.commit()
+    cur.close()
+    
+    return jsonify({"mensaje": f"Siembra {id_siembra} eliminada correctamente"})
+
+@app.route('/siembras')
+def vista_siembras():
+    return render_template('siembras.html')
+
+if __name__ == '__main__':
+    app.run(debug=True, port=5000)
+>>>>>>> Stashed changes
