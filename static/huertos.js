@@ -1067,3 +1067,165 @@ document.addEventListener("DOMContentLoaded", async () => {
   await generarReporte();
   listarCultivosPagina();
 });
+
+
+
+
+
+
+
+const API_USUARIOS = "/api/usuarios";
+
+function limpiarFormularioUsuario() {
+  const form = document.getElementById("form-usuario");
+  if (!form) return;
+
+  form.reset();
+  const idInput = document.getElementById("id_usuario");
+  const titulo = document.getElementById("titulo-form-usuario");
+  const btnGuardar = document.getElementById("btn-guardar-usuario");
+  const btnCancelar = document.getElementById("btn-cancelar-usuario");
+
+  if (idInput) idInput.value = "";
+  if (titulo) titulo.textContent = "Registrar Usuario";
+  if (btnGuardar) btnGuardar.textContent = "Guardar usuario";
+  if (btnCancelar) btnCancelar.classList.add("d-none");
+}
+
+async function cargarUsuarios() {
+  const tbody = document.getElementById("tabla-usuarios");
+  const msgEl = document.getElementById("mensaje-usuario");
+  if (!tbody) return;
+
+  try {
+    const res = await fetch(API_USUARIOS, {
+      method: "GET",
+      headers: obtenerHeaders(false)
+    });
+    const data = await leerRespuestaJSON(res);
+    if (!res.ok) throw new Error(data.error || data.msg || "No se pudieron cargar los usuarios");
+
+    const lista = Array.isArray(data) ? data : data.usuarios || [];
+    if (lista.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="8" class="text-center text-muted">No hay usuarios registrados.</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = lista
+      .map(
+        (u) => `
+        <tr>
+          <td>${escaparHTML(u.id)}</td>
+          <td>${escaparHTML(u.nombre)}</td>
+          <td>${escaparHTML(u.apellido)}</td>
+          <td>${escaparHTML(u.email || "-")}</td>
+          <td>${escaparHTML(u.telefono || "-")}</td>
+          <td>${escaparHTML(formatearFecha(u.fecha_nacimiento))}</td>
+          <td>${escaparHTML(u.genero || "-")}</td>
+          <td>
+            <button type="button" class="btn btn-sm btn-warning" onclick="editarUsuario(${Number(u.id)})">Editar</button>
+            <button type="button" class="btn btn-sm btn-danger" onclick="eliminarUsuario(${Number(u.id)})">Eliminar</button>
+          </td>
+        </tr>
+      `
+      )
+      .join("");
+  } catch (err) {
+    mostrarMensaje(msgEl, err.message, true);
+  }
+}
+
+async function editarUsuario(id) {
+  const msgEl = document.getElementById("mensaje-usuario");
+  try {
+    const res = await fetch(`${API_USUARIOS}/${id}`, {
+      method: "GET",
+      headers: obtenerHeaders(false)
+    });
+    const data = await leerRespuestaJSON(res);
+    if (!res.ok) throw new Error(data.error || data.msg || "No se pudo obtener el usuario");
+
+    const u = data.usuario || data;
+    document.getElementById("id_usuario").value = u.id ?? "";
+    document.getElementById("nombre_usuario").value = u.nombre ?? "";
+    document.getElementById("apellido_usuario").value = u.apellido ?? "";
+    document.getElementById("email_usuario").value = u.email ?? "";
+    document.getElementById("telefono_usuario").value = u.telefono ?? "";
+    document.getElementById("fecha_nacimiento_usuario").value = u.fecha_nacimiento
+      ? formatearFecha(u.fecha_nacimiento)
+      : "";
+    document.getElementById("genero_usuario").value = u.genero ?? "";
+
+    document.getElementById("titulo-form-usuario").textContent = `Editar Usuario #${u.id}`;
+    document.getElementById("btn-guardar-usuario").textContent = "Actualizar usuario";
+    document.getElementById("btn-cancelar-usuario").classList.remove("d-none");
+    mostrarMensaje(msgEl, `Editando usuario #${u.id}`);
+  } catch (err) {
+    mostrarMensaje(msgEl, err.message, true);
+  }
+}
+
+const formUsuario = document.getElementById("form-usuario");
+if (formUsuario) {
+  formUsuario.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const msgEl = document.getElementById("mensaje-usuario");
+    const btnGuardar = document.getElementById("btn-guardar-usuario");
+
+    const id = document.getElementById("id_usuario").value.trim();
+    const payload = {
+      nombre: document.getElementById("nombre_usuario").value.trim(),
+      apellido: document.getElementById("apellido_usuario").value.trim(),
+      email: document.getElementById("email_usuario").value.trim() || null,
+      telefono: document.getElementById("telefono_usuario").value.trim() || null,
+      fecha_nacimiento: document.getElementById("fecha_nacimiento_usuario").value || null,
+      genero: document.getElementById("genero_usuario").value || null
+    };
+
+    const url = id ? `${API_USUARIOS}/${id}` : API_USUARIOS;
+    const method = id ? "PUT" : "POST";
+
+    if (btnGuardar) btnGuardar.disabled = true;
+
+    try {
+      const res = await fetch(url, {
+        method,
+        headers: obtenerHeaders(true),
+        body: JSON.stringify(payload)
+      });
+      const data = await leerRespuestaJSON(res);
+      if (!res.ok) throw new Error(data.error || data.msg || "Error al guardar usuario");
+
+      mostrarMensaje(msgEl, id ? "Usuario actualizado." : "Usuario creado.");
+      limpiarFormularioUsuario();
+      await cargarUsuarios();
+    } catch (err) {
+      mostrarMensaje(msgEl, err.message, true);
+    } finally {
+      if (btnGuardar) btnGuardar.disabled = false;
+    }
+  });
+}
+
+async function eliminarUsuario(id) {
+  const msgEl = document.getElementById("mensaje-usuario");
+  if (!confirm(`¿Eliminar al usuario #${id}?`)) return;
+
+  try {
+    const res = await fetch(`${API_USUARIOS}/${id}`, {
+      method: "DELETE",
+      headers: obtenerHeaders(false)
+    });
+    const data = await leerRespuestaJSON(res);
+    if (!res.ok) throw new Error(data.error || data.msg || "No se pudo eliminar el usuario");
+
+    mostrarMensaje(msgEl, "Usuario eliminado.");
+    const idActual = document.getElementById("id_usuario")?.value;
+    if (idActual && String(idActual) === String(id)) {
+      limpiarFormularioUsuario();
+    }
+    await cargarUsuarios();
+  } catch (err) {
+    mostrarMensaje(msgEl, err.message, true);
+  }
+}
