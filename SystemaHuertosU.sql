@@ -1,8 +1,9 @@
 CREATE DATABASE IF NOT EXISTS gestion_huertos
-    CHARACTER SET utf8mb4
-    COLLATE utf8mb4_unicode_ci;
+  CHARACTER SET utf8mb4
+  COLLATE utf8mb4_unicode_ci;
 USE gestion_huertos;
 
+-- Tabla Usuarios
 CREATE TABLE IF NOT EXISTS usuarios (
     id INT AUTO_INCREMENT PRIMARY KEY,
     nombre VARCHAR(100) NOT NULL,
@@ -56,8 +57,6 @@ INSERT INTO parcelas (id_huerto, codigo_parcela, area_m2, tipo_suelo, disponible
 (3, 'P-PRA-01', 40.00, 'Humífero', TRUE);
 
 -- MÓDULO 2: CATÁLOGO DE CULTIVOS Y SIEMBRAS
--- Responsable: Integrante 3
-
 CREATE TABLE IF NOT EXISTS cultivos (
     id_cultivo INT AUTO_INCREMENT PRIMARY KEY,
     nombre VARCHAR(100) NOT NULL,
@@ -73,7 +72,7 @@ CREATE TABLE IF NOT EXISTS siembras (
     id_usuario INT NULL,
     fecha_siembra DATE NOT NULL,
     fecha_estimada_cosecha DATE NULL,
-    estado ENUM('activa', 'cosechada', 'cancelada') DEFAULT 'activa',
+    estado ENUM('sembrado', 'en crecimiento', 'cosechado', 'activa', 'cosechada', 'cancelada') DEFAULT 'sembrado',
     observaciones VARCHAR(255),
     CONSTRAINT fk_siembras_parcelas
         FOREIGN KEY (id_parcela) REFERENCES parcelas(id_parcela)
@@ -96,11 +95,11 @@ INSERT INTO cultivos (nombre, variedad, dias_cosecha, descripcion) VALUES
 ('Zanahoria', 'Nantesa', 80, 'Raíz tubércula en suelo suelto');
 
 INSERT INTO siembras (id_parcela, id_cultivo, id_usuario, fecha_siembra, fecha_estimada_cosecha, estado, observaciones) VALUES
-(1, 1, 1, '2026-08-01', '2026-10-15', 'activa', 'Siembra principal en parcela P-MUSK-01'),
-(4, 1, 2, '2026-08-05', '2026-10-20', 'activa', 'Siembra secundaria en parcela P-MIR-01'),
-(2, 3, 3, '2026-09-10', '2026-10-25', 'activa', 'Ciclo corto de lechuga');
+(1, 1, 1, '2026-08-01', '2026-10-15', 'sembrado', 'Siembra principal en parcela P-MUSK-01'),
+(4, 1, 2, '2026-08-05', '2026-10-20', 'en crecimiento', 'Siembra secundaria en parcela P-MIR-01'),
+(2, 3, 3, '2026-09-10', '2026-10-25', 'sembrado', 'Ciclo corto de lechuga');
 
--- Tabla cosechas (relacionada con siembras)
+-- MÓDULO 3: COSECHAS E HISTORIAL
 CREATE TABLE IF NOT EXISTS cosechas (
     id_cosecha INT AUTO_INCREMENT PRIMARY KEY,
     id_siembra INT NOT NULL,
@@ -114,7 +113,6 @@ CREATE TABLE IF NOT EXISTS cosechas (
         ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
--- Datos de prueba (ajustar id_siembra a los reales)
 INSERT INTO cosechas (id_siembra, fecha_cosecha, cantidad_cosechada, unidad, observaciones) VALUES
 (1, '2026-10-15', 45.50, 'kg', 'Primera cosecha de Musk Melon, buena calidad'),
 (1, '2026-10-29', 38.00, 'kg', 'Segunda cosecha Musk Melon'),
