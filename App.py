@@ -6,7 +6,7 @@ from flask_jwt_extended import JWTManager, create_access_token, jwt_required, ge
 from werkzeug.security import check_password_hash
 import MySQLdb.cursors
 
-load_dotenv()
+load_dotenv(override=True)
 
 app = Flask(__name__)
 
@@ -53,13 +53,18 @@ def vista_parcelas():
     return render_template('parcelas.html')
 
 
-@app.route('/cosechas')
+@app.route('/siembras', methods=['GET'])
+def vista_siembras():
+    return render_template('siembras.html')
+
+
+@app.route('/cosechas', methods=['GET'])
 def vista_cosechas():
     return render_template('cosechas.html')
 
 
 # ==========================================
-# AUTENTICACIÓN (LOGIN JWT)
+# AUTENTICACIÓN (LOGIN JWT) Y USUARIOS
 # ==========================================
 
 @app.route('/api/login', methods=['POST'])
@@ -84,8 +89,22 @@ def login():
     return jsonify({"access_token": token, "usuario": usuario}), 200
 
 
+@app.route('/api/usuarios', methods=['GET'])
+def get_usuarios():
+    cur = get_cursor()
+    try:
+        cur.execute("SELECT id, nombre, apellido, email, telefono FROM usuarios")
+        usuarios = cur.fetchall()
+        return jsonify(usuarios), 200
+    except Exception as e:
+        return jsonify({"ok": False, "error": "Error al listar usuarios", "detalle": str(e)}), 500
+    finally:
+        cur.close()
 
+
+# ==========================================
 # MÓDULO HUERTOS
+# ==========================================
 
 @app.route("/api/huertos", methods=["GET"])
 def api_listar_huertos():
@@ -299,7 +318,22 @@ def api_eliminar_huerto(id_huerto):
         cursor.close()
 
 
+@app.route('/api/huertos/<int:id_huerto>/parcelas', methods=['GET'])
+def get_parcelas_por_huerto(id_huerto):
+    cur = get_cursor()
+    try:
+        cur.execute("SELECT * FROM parcelas WHERE id_huerto = %s", (id_huerto,))
+        parcelas = cur.fetchall()
+        if not parcelas:
+            return jsonify({"mensaje": "No se encontraron parcelas para este huerto"}), 404
+        return jsonify(parcelas), 200
+    finally:
+        cur.close()
+
+
+# ==========================================
 # MÓDULO PARCELAS
+# ==========================================
 
 @app.route("/api/parcelas", methods=["GET"])
 def api_listar_parcelas():
@@ -572,28 +606,126 @@ def api_eliminar_parcela(id_parcela):
         cursor.close()
 
 
+# ==========================================
+# MÓDULO SIEMBRAS
+# ==========================================
 
+@app.route('/api/siembras', methods=['GET'])
+def get_siembras():
+    cur = get_cursor()
+    try:
+        query = """
+            SELECT s.id_siembra, s.id_parcela, p.codigo_parcela AS parcela_nombre,
+                   s.id_cultivo, c.nombre AS cultivo_nombre,
+                   s.id_usuario, u.nombre AS usuario_nombre,
+                   s.fecha_siembra, s.fecha_estimada_cosecha, s.estado, s.observaciones
+            FROM siembras s
+            LEFT JOIN parcelas p ON s.id_parcela = p.id_parcela
+            LEFT JOIN cultivos c ON s.id_cultivo = c.id_cultivo
+            LEFT JOIN usuarios u ON s.id_usuario = u.id
+        """
+        cur.execute(query)
+        siembras = cur.fetchall()
+        return jsonify(siembras), 200
+    finally:
+        cur.close()
+
+
+@app.route('/api/siembras', methods=['POST'])
+def create_siembra():
+    data = request.get_json(silent=True) or {}
+
+    id_parcela = data.get('id_parcela')
+    id_cultivo = data.get('id_cultivo')
+    id_usuario = data.get('id_usuario')
+    fecha_siembra = data.get('fecha_siembra')
+    fecha_estimada = data.get('fecha_estimada_cosecha')
+    estado = data.get('estado', 'activa')
+    observaciones = data.get('observaciones', '')
+
+    if not id_parcela or not id_cultivo or not fecha_siembra:
+        return jsonify({"error": "Faltan datos obligatorios (parcela, cultivo, fecha)"}), 400
+
+    cur = get_cursor()
+    try:
+        query = """
+            INSERT INTO siembras (id_parcela, id_cultivo, id_usuario, fecha_siembra, fecha_estimada_cosecha, estado, observaciones)
+            VALUES (%s, %s, %s, %s, %s, %s, %s)
+        """
+        cur.execute(query, (id_parcela, id_cultivo, id_usuario, fecha_siembra, fecha_estimada, estado, observaciones))
+        mysql.connection.commit()
+        return jsonify({"mensaje": "Siembra creada exitosamente"}), 201
+    except Exception as e:
+        mysql.connection.rollback()
+        return jsonify({"error": str(e)}), 500
+    finally:
+        cur.close()
+
+
+@app.route('/api/siembras/<int:id_siembra>', methods=['PUT'])
+def update_siembra(id_siembra):
+    data = request.get_json(silent=True) or {}
+
+    estado = data.get('estado')
+    observaciones = data.get('observaciones')
+    fecha_estimada = data.get('fecha_estimada_cosecha')
+
+    cur = get_cursor()
+    try:
+        query = """
+            UPDATE siembras
+            SET estado = %s, observaciones = %s, fecha_estimada_cosecha = %s
+            WHERE id_siembra = %s
+        """
+        cur.execute(query, (estado, observaciones, fecha_estimada, id_siembra))
+        mysql.connection.commit()
+        return jsonify({"mensaje": f"Siembra {id_siembra} actualizada correctamente"}), 200
+    except Exception as e:
+        mysql.connection.rollback()
+        return jsonify({"error": str(e)}), 500
+    finally:
+        cur.close()
+
+
+@app.route('/api/siembras/<int:id_siembra>', methods=['DELETE'])
+def delete_siembra(id_siembra):
+    cur = get_cursor()
+    try:
+        query = "DELETE FROM siembras WHERE id_siembra = %s"
+        cur.execute(query, (id_siembra,))
+        mysql.connection.commit()
+        return jsonify({"mensaje": f"Siembra {id_siembra} eliminada correctamente"}), 200
+    except Exception as e:
+        mysql.connection.rollback()
+        return jsonify({"error": str(e)}), 500
+    finally:
+        cur.close()
+
+
+# ==========================================
 # MÓDULO 3: COSECHAS E HISTORIAL (API REST)
-
+# ==========================================
 
 @app.route('/api/cosechas', methods=['GET'])
 def obtener_cosechas():
     cur = get_cursor()
-    query = """
-        SELECT co.id_cosecha, co.id_siembra, co.fecha_cosecha, co.cantidad_cosechada,
-               co.unidad, co.observaciones, p.codigo_parcela, h.nombre AS huerto,
-               c.nombre AS cultivo
-        FROM cosechas co
-        JOIN siembras s ON co.id_siembra = s.id_siembra
-        JOIN parcelas p ON s.id_parcela = p.id_parcela
-        JOIN huertos h ON p.id_huerto = h.id_huerto
-        JOIN cultivos c ON s.id_cultivo = c.id_cultivo
-        ORDER BY co.fecha_cosecha DESC
-    """
-    cur.execute(query)
-    cosechas = cur.fetchall()
-    cur.close()
-    return jsonify(cosechas), 200
+    try:
+        query = """
+            SELECT co.id_cosecha, co.id_siembra, co.fecha_cosecha, co.cantidad_cosechada,
+                   co.unidad, co.observaciones, p.codigo_parcela, h.nombre AS huerto,
+                   c.nombre AS cultivo
+            FROM cosechas co
+            JOIN siembras s ON co.id_siembra = s.id_siembra
+            JOIN parcelas p ON s.id_parcela = p.id_parcela
+            JOIN huertos h ON p.id_huerto = h.id_huerto
+            JOIN cultivos c ON s.id_cultivo = c.id_cultivo
+            ORDER BY co.fecha_cosecha DESC
+        """
+        cur.execute(query)
+        cosechas = cur.fetchall()
+        return jsonify(cosechas), 200
+    finally:
+        cur.close()
 
 
 @app.route('/api/cosechas', methods=['POST'])
@@ -678,22 +810,24 @@ def eliminar_cosecha(id_cosecha):
 @app.route('/api/cosechas/parcela/<int:id_parcela>', methods=['GET'])
 def historial_por_parcela(id_parcela):
     cur = get_cursor()
-    query = """
-        SELECT p.id_parcela, p.codigo_parcela AS parcela, h.nombre AS huerto,
-               c.nombre AS cultivo, s.fecha_siembra, s.estado AS estado_siembra,
-               co.id_cosecha, co.fecha_cosecha, co.cantidad_cosechada, co.unidad, co.observaciones
-        FROM cosechas co
-        JOIN siembras s ON co.id_siembra = s.id_siembra
-        JOIN parcelas p ON s.id_parcela = p.id_parcela
-        JOIN huertos h ON p.id_huerto = h.id_huerto
-        JOIN cultivos c ON s.id_cultivo = c.id_cultivo
-        WHERE p.id_parcela = %s
-        ORDER BY co.fecha_cosecha DESC
-    """
-    cur.execute(query, (id_parcela,))
-    historial = cur.fetchall()
-    cur.close()
-    return jsonify(historial), 200
+    try:
+        query = """
+            SELECT p.id_parcela, p.codigo_parcela AS parcela, h.nombre AS huerto,
+                   c.nombre AS cultivo, s.fecha_siembra, s.estado AS estado_siembra,
+                   co.id_cosecha, co.fecha_cosecha, co.cantidad_cosechada, co.unidad, co.observaciones
+            FROM cosechas co
+            JOIN siembras s ON co.id_siembra = s.id_siembra
+            JOIN parcelas p ON s.id_parcela = p.id_parcela
+            JOIN huertos h ON p.id_huerto = h.id_huerto
+            JOIN cultivos c ON s.id_cultivo = c.id_cultivo
+            WHERE p.id_parcela = %s
+            ORDER BY co.fecha_cosecha DESC
+        """
+        cur.execute(query, (id_parcela,))
+        historial = cur.fetchall()
+        return jsonify(historial), 200
+    finally:
+        cur.close()
 
 
 @app.route('/api/reportes/produccion', methods=['GET'])
@@ -703,31 +837,33 @@ def reporte_produccion():
     id_cultivo = request.args.get('id_cultivo')
 
     cur = get_cursor()
-    query = """
-        SELECT c.id_cultivo, c.nombre AS cultivo, c.variedad,
-               COUNT(co.id_cosecha) AS total_cosechas,
-               SUM(co.cantidad_cosechada) AS produccion_total,
-               co.unidad
-        FROM cosechas co
-        JOIN siembras s ON co.id_siembra = s.id_siembra
-        JOIN cultivos c ON s.id_cultivo = c.id_cultivo
-        WHERE 1=1
-    """
-    params = []
+    try:
+        query = """
+            SELECT c.id_cultivo, c.nombre AS cultivo, c.variedad,
+                   COUNT(co.id_cosecha) AS total_cosechas,
+                   SUM(co.cantidad_cosechada) AS produccion_total,
+                   co.unidad
+            FROM cosechas co
+            JOIN siembras s ON co.id_siembra = s.id_siembra
+            JOIN cultivos c ON s.id_cultivo = c.id_cultivo
+            WHERE 1=1
+        """
+        params = []
 
-    if fecha_inicio and fecha_fin:
-        query += " AND co.fecha_cosecha BETWEEN %s AND %s"
-        params.extend([fecha_inicio, fecha_fin])
-    if id_cultivo:
-        query += " AND c.id_cultivo = %s"
-        params.append(id_cultivo)
+        if fecha_inicio and fecha_fin:
+            query += " AND co.fecha_cosecha BETWEEN %s AND %s"
+            params.extend([fecha_inicio, fecha_fin])
+        if id_cultivo:
+            query += " AND c.id_cultivo = %s"
+            params.append(id_cultivo)
 
-    query += " GROUP BY c.id_cultivo, c.nombre, c.variedad, co.unidad ORDER BY produccion_total DESC"
+        query += " GROUP BY c.id_cultivo, c.nombre, c.variedad, co.unidad ORDER BY produccion_total DESC"
 
-    cur.execute(query, tuple(params))
-    reporte = cur.fetchall()
-    cur.close()
-    return jsonify(reporte), 200
+        cur.execute(query, tuple(params))
+        reporte = cur.fetchall()
+        return jsonify(reporte), 200
+    finally:
+        cur.close()
 
 
 if __name__ == '__main__':
