@@ -1025,3 +1025,243 @@ def reporte_produccion():
 
 if __name__ == '__main__':
     app.run(debug=True, port=5000)
+
+
+
+
+    
+
+# ==========================================
+# MÓDULO USUARIOS (CRUD COMPLETO)
+# ==========================================
+
+@app.route('/api/usuarios/<int:id_usuario>', methods=['GET'])
+def get_usuario(id_usuario):
+    cur = get_cursor()
+    try:
+        cur.execute(
+            """
+            SELECT id, nombre, apellido, email, telefono, fecha_nacimiento, genero
+            FROM usuarios
+            WHERE id = %s
+            """,
+            (id_usuario,)
+        )
+        usuario = cur.fetchone()
+        if not usuario:
+            return jsonify({"ok": False, "error": "Usuario no encontrado"}), 404
+        return jsonify(usuario), 200
+    except Exception as e:
+        return jsonify({"ok": False, "error": "Error al obtener usuario", "detalle": str(e)}), 500
+    finally:
+        cur.close()
+
+
+@app.route('/api/usuarios', methods=['POST'])
+def crear_usuario():
+    data = request.get_json(silent=True) or {}
+    nombre = (data.get("nombre") or "").strip()
+    apellido = (data.get("apellido") or "").strip()
+    email = (data.get("email") or "").strip() or None
+    telefono = (data.get("telefono") or "").strip() or None
+    fecha_nacimiento = data.get("fecha_nacimiento") or None
+    genero = (data.get("genero") or "").strip() or None
+
+    if not nombre or not apellido:
+        return jsonify({"ok": False, "error": "Nombre y apellido son obligatorios"}), 400
+
+    cur = get_cursor()
+    try:
+        cur.execute(
+            """
+            INSERT INTO usuarios (nombre, apellido, email, telefono, fecha_nacimiento, genero)
+            VALUES (%s, %s, %s, %s, %s, %s)
+            """,
+            (nombre, apellido, email, telefono, fecha_nacimiento, genero)
+        )
+        mysql.connection.commit()
+        nuevo_id = cur.lastrowid
+
+        cur.execute(
+            """
+            SELECT id, nombre, apellido, email, telefono, fecha_nacimiento, genero
+            FROM usuarios
+            WHERE id = %s
+            """,
+            (nuevo_id,)
+        )
+        creado = cur.fetchone()
+        return jsonify({"ok": True, "mensaje": "Usuario creado", "usuario": creado}), 201
+    except MySQLdb.IntegrityError as e:
+        mysql.connection.rollback()
+        if e.args and e.args[0] == 1062:
+            return jsonify({"ok": False, "error": "Ya existe un usuario con ese email"}), 409
+        return jsonify({"ok": False, "error": "Error de integridad en base de datos", "detalle": str(e)}), 400
+    except Exception as e:
+        mysql.connection.rollback()
+        return jsonify({"ok": False, "error": "Error al crear usuario", "detalle": str(e)}), 500
+    finally:
+        cur.close()
+
+
+@app.route('/api/usuarios/<int:id_usuario>', methods=['PUT'])
+def actualizar_usuario_put(id_usuario):
+    data = request.get_json(silent=True) or {}
+    nombre = (data.get("nombre") or "").strip()
+    apellido = (data.get("apellido") or "").strip()
+    email = (data.get("email") or "").strip() or None
+    telefono = (data.get("telefono") or "").strip() or None
+    fecha_nacimiento = data.get("fecha_nacimiento") or None
+    genero = (data.get("genero") or "").strip() or None
+
+    if not nombre or not apellido:
+        return jsonify({"ok": False, "error": "Nombre y apellido son obligatorios"}), 400
+
+    cur = get_cursor()
+    try:
+        cur.execute("SELECT id FROM usuarios WHERE id = %s", (id_usuario,))
+        if not cur.fetchone():
+            return jsonify({"ok": False, "error": "Usuario no encontrado"}), 404
+
+        cur.execute(
+            """
+            UPDATE usuarios
+            SET nombre = %s, apellido = %s, email = %s, telefono = %s,
+                fecha_nacimiento = %s, genero = %s
+            WHERE id = %s
+            """,
+            (nombre, apellido, email, telefono, fecha_nacimiento, genero, id_usuario)
+        )
+        mysql.connection.commit()
+
+        cur.execute(
+            """
+            SELECT id, nombre, apellido, email, telefono, fecha_nacimiento, genero
+            FROM usuarios
+            WHERE id = %s
+            """,
+            (id_usuario,)
+        )
+        actualizado = cur.fetchone()
+        return jsonify({"ok": True, "mensaje": "Usuario actualizado", "usuario": actualizado}), 200
+    except MySQLdb.IntegrityError as e:
+        mysql.connection.rollback()
+        if e.args and e.args[0] == 1062:
+            return jsonify({"ok": False, "error": "Ya existe otro usuario con ese email"}), 409
+        return jsonify({"ok": False, "error": "Error de integridad en base de datos", "detalle": str(e)}), 400
+    except Exception as e:
+        mysql.connection.rollback()
+        return jsonify({"ok": False, "error": "Error al actualizar usuario", "detalle": str(e)}), 500
+    finally:
+        cur.close()
+
+
+@app.route('/api/usuarios/<int:id_usuario>', methods=['PATCH'])
+def actualizar_usuario_patch(id_usuario):
+    data = request.get_json(silent=True) or {}
+    if not data:
+        return jsonify({"ok": False, "error": "No se enviaron campos para actualizar"}), 400
+
+    campos = []
+    valores = []
+
+    if "nombre" in data:
+        nombre = (data["nombre"] or "").strip()
+        if not nombre:
+            return jsonify({"ok": False, "error": "El nombre no puede estar vacío"}), 400
+        campos.append("nombre = %s")
+        valores.append(nombre)
+
+    if "apellido" in data:
+        apellido = (data["apellido"] or "").strip()
+        if not apellido:
+            return jsonify({"ok": False, "error": "El apellido no puede estar vacío"}), 400
+        campos.append("apellido = %s")
+        valores.append(apellido)
+
+    if "email" in data:
+        email = (data["email"] or "").strip() or None
+        campos.append("email = %s")
+        valores.append(email)
+
+    if "telefono" in data:
+        telefono = (data["telefono"] or "").strip() or None
+        campos.append("telefono = %s")
+        valores.append(telefono)
+
+    if "fecha_nacimiento" in data:
+        campos.append("fecha_nacimiento = %s")
+        valores.append(data["fecha_nacimiento"] or None)
+
+    if "genero" in data:
+        genero = (data["genero"] or "").strip() or None
+        campos.append("genero = %s")
+        valores.append(genero)
+
+    if not campos:
+        return jsonify({"ok": False, "error": "No se enviaron campos válidos"}), 400
+
+    valores.append(id_usuario)
+
+    cur = get_cursor()
+    try:
+        cur.execute("SELECT id FROM usuarios WHERE id = %s", (id_usuario,))
+        if not cur.fetchone():
+            return jsonify({"ok": False, "error": "Usuario no encontrado"}), 404
+
+        cur.execute(f"UPDATE usuarios SET {', '.join(campos)} WHERE id = %s", tuple(valores))
+        mysql.connection.commit()
+
+        cur.execute(
+            """
+            SELECT id, nombre, apellido, email, telefono, fecha_nacimiento, genero
+            FROM usuarios
+            WHERE id = %s
+            """,
+            (id_usuario,)
+        )
+        actualizado = cur.fetchone()
+        return jsonify({"ok": True, "mensaje": "Usuario actualizado parcialmente", "usuario": actualizado}), 200
+    except MySQLdb.IntegrityError as e:
+        mysql.connection.rollback()
+        if e.args and e.args[0] == 1062:
+            return jsonify({"ok": False, "error": "Ya existe otro usuario con ese email"}), 409
+        return jsonify({"ok": False, "error": "Error de integridad en base de datos", "detalle": str(e)}), 400
+    except Exception as e:
+        mysql.connection.rollback()
+        return jsonify({"ok": False, "error": "Error al actualizar parcialmente el usuario", "detalle": str(e)}), 500
+    finally:
+        cur.close()
+
+
+@app.route('/api/usuarios/<int:id_usuario>', methods=['DELETE'])
+def eliminar_usuario(id_usuario):
+    cur = get_cursor()
+    try:
+        cur.execute("SELECT id FROM usuarios WHERE id = %s", (id_usuario,))
+        if not cur.fetchone():
+            return jsonify({"ok": False, "error": "Usuario no encontrado"}), 404
+
+        cur.execute("SELECT COUNT(*) AS total FROM siembras WHERE id_usuario = %s", (id_usuario,))
+        if cur.fetchone()["total"] > 0:
+            return jsonify({
+                "ok": False,
+                "error": "No se puede eliminar el usuario porque tiene siembras asociadas"
+            }), 400
+
+        cur.execute("DELETE FROM usuarios WHERE id = %s", (id_usuario,))
+        mysql.connection.commit()
+        return jsonify({"ok": True, "mensaje": "Usuario eliminado", "id": id_usuario}), 200
+    except Exception as e:
+        mysql.connection.rollback()
+        return jsonify({"ok": False, "error": "Error al eliminar usuario", "detalle": str(e)}), 500
+    finally:
+        cur.close()
+
+
+
+
+
+
+if __name__ == '__main__':
+    app.run(debug=True, port=5000)
