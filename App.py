@@ -48,6 +48,11 @@ def vista_huertos():
     return render_template('huertos.html')
 
 
+@app.route('/cultivos', methods=['GET'])
+def vista_cultivos():
+    return render_template('cultivos.html')
+
+
 @app.route('/parcelas', methods=['GET'])
 def vista_parcelas():
     return render_template('parcelas.html')

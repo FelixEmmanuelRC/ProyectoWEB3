@@ -3,13 +3,24 @@
 <head>
   <meta charset="UTF-8">
   <title>Gestión de Huertos</title>
-  <link rel="stylesheet" href="{{ url_for('estilos', filename='stylesHuertos.css') }}">
+  <link rel="stylesheet" href="{{ url_for('servir_estilos', filename='stylesHuertos.css') }}">
 </head>
 <body>
   <nav>
-    <a href="huertos">Huertos</a> |
+    <a href="/">Inicio</a> |
     <a href="parcelas">Parcelas</a>
   </nav>
+
+  <div>
+    <label for="login-email">Correo registrado:</label>
+    <input type="email" id="login-email" placeholder="correo@ejemplo.com">
+    <button type="button" id="btn-login">Obtener token JWT</button>
+    <button type="button" id="btn-logout" hidden>Cerrar sesión</button>
+  </div>
+  <div id="alerta-jwt">
+    <span>Modo lectura: inicia sesión para crear o editar huertos.</span>
+    <span id="estado-token">Sin token</span>
+  </div>
 
   <h1>Huertos</h1>
   <p id="mensaje-huertos"></p>

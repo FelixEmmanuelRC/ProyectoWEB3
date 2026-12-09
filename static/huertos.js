@@ -38,11 +38,11 @@ const mensajeParcelasEl = document.getElementById("mensaje-parcelas");
 function escaparHTML(texto) {
   if (texto === null || texto === undefined) return "";
   return String(texto)
-    .replace(/&/g, "&")
-    .replace(/</g, "<")
-    .replace(/>/g, ">")
-    .replace(/"/g, """)
-    .replace(/'/g, "'");
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
 }
 
 function obtenerHeaders(incluirJson = true) {
@@ -98,6 +98,7 @@ function actualizarEstadoAuth() {
     badge.className = "badge bg-success";
     badge.textContent = "Token Activo";
     btnLogout.classList.remove("d-none");
+    btnLogout.hidden = false;
   } else {
     alerta.className = "alert alert-warning d-flex justify-content-between align-items-center py-2";
     alerta.firstElementChild.innerHTML =
@@ -105,6 +106,7 @@ function actualizarEstadoAuth() {
     badge.className = "badge bg-secondary";
     badge.textContent = "Sin Token";
     btnLogout.classList.add("d-none");
+    btnLogout.hidden = true;
   }
 }
 
@@ -1057,6 +1059,11 @@ function eliminarCultivoDelete(id) {
 // 8. INICIALIZACIÓN UNIFICADA
 // ==========================================
 document.addEventListener("DOMContentLoaded", async () => {
+  const btnLogin = document.getElementById("btn-login");
+  const btnLogout = document.getElementById("btn-logout");
+  if (btnLogin) btnLogin.addEventListener("click", iniciarSesion);
+  if (btnLogout) btnLogout.addEventListener("click", cerrarSesion);
+  
   actualizarEstadoAuth();
   actualizarEstadoTokenUI();
   await cargarHuertos();
