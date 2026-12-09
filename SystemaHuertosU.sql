@@ -21,7 +21,6 @@ INSERT INTO usuarios (nombre, apellido, email, telefono, fecha_nacimiento, gener
 ('Abigail Yesenia', 'Huanca Poma', 'abigail.huanca@email.com', '70000004', '2002-03-18', 'F'),
 ('Pablo Angel', 'Churata Pablo', 'pablo.churata@email.com', '70000005', '1998-11-30', 'M');
 
--- Tabla Huertos
 CREATE TABLE IF NOT EXISTS huertos (
     id_huerto INT AUTO_INCREMENT PRIMARY KEY,
     nombre VARCHAR(100) NOT NULL,
@@ -38,19 +37,18 @@ CREATE TABLE IF NOT EXISTS parcelas (
     area_m2 DECIMAL(8,2) NOT NULL,
     tipo_suelo VARCHAR(50),
     disponible BOOLEAN DEFAULT TRUE,
-    CONSTRAINT fk_parcela_huerto 
-        FOREIGN KEY (id_huerto) REFERENCES huertos(id_huerto) 
-        ON DELETE CASCADE 
+    CONSTRAINT fk_parcela_huerto
+        FOREIGN KEY (id_huerto) REFERENCES huertos(id_huerto)
+        ON DELETE CASCADE
         ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
--- Datos de prueba Huertos y Parcelas
-INSERT INTO huertos (nombre, ubicacion, superficie_total_m2) VALUES 
+INSERT INTO huertos (nombre, ubicacion, superficie_total_m2) VALUES
 ('Huerto Comunitario Don Musk', 'Zona Sur - Sector A, Calle 12', 500.00),
 ('Huerto Urbano El Mirador', 'Zona Norte - Av. Principal #45', 320.50),
 ('Huerto Ecológico La Pradera', 'Distrito Central - Parque Sur', 410.00);
 
-INSERT INTO parcelas (id_huerto, codigo_parcela, area_m2, tipo_suelo, disponible) VALUES 
+INSERT INTO parcelas (id_huerto, codigo_parcela, area_m2, tipo_suelo, disponible) VALUES
 (1, 'P-MUSK-01', 25.00, 'Franco-arenoso', FALSE),
 (1, 'P-MUSK-02', 25.00, 'Franco-arenoso', TRUE),
 (1, 'P-MUSK-03', 30.00, 'Humífero', TRUE),
