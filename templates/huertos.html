@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Gestión de Huertos</title>
+  <link rel="stylesheet" href="{{ url_for('estilos', filename='stylesHuertos.css') }}">
+</head>
+<body>
+  <nav>
+    <a href="huertos">Huertos</a> |
+    <a href="parcelas">Parcelas</a>
+  </nav>
+
+  <h1>Huertos</h1>
+  <p id="mensaje-huertos"></p>
+
+  <form id="form-huerto">
+    <input type="hidden" id="id_huerto">
+
+    <div>
+      <label for="nombre_huerto">Nombre:</label>
+      <input type="text" id="nombre_huerto" required>
+    </div>
+
+    <div>
+      <label for="ubicacion_huerto">Ubicación:</label>
+      <input type="text" id="ubicacion_huerto" required>
+    </div>
+
+    <div>
+      <label for="superficie_huerto">Superficie total (m²):</label>
+      <input type="number" step="0.01" id="superficie_huerto" required>
+    </div>
+
+    <button type="submit" id="btn-guardar-huerto">Guardar huerto</button>
+    <button type="button" id="btn-cancelar-huerto">Cancelar</button>
+  </form>
+
+  <hr>
+
+  <table border="1">
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Nombre</th>
+        <th>Ubicación</th>
+        <th>Superficie (m²)</th>
+        <th>Fecha registro</th>
+        <th>Acciones</th>
+      </tr>
+    </thead>
+    <tbody id="tabla-huertos"></tbody>
+  </table>
+
+  <script type="module" src="{{ url_for('static', filename='huertos.js') }}"></script>
+</body>
+</html>
