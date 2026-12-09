@@ -1,6 +1,6 @@
-CREATE DATABASE gestion_huertos;
-  CHARACTER SET utf8mb4
-  COLLATE utf8mb4_unicode_ci;
+CREATE DATABASE IF NOT EXISTS gestion_huertos
+    CHARACTER SET utf8mb4
+    COLLATE utf8mb4_unicode_ci;
 USE gestion_huertos;
 
 CREATE TABLE IF NOT EXISTS usuarios (
@@ -11,7 +11,7 @@ CREATE TABLE IF NOT EXISTS usuarios (
     telefono VARCHAR(20),
     fecha_nacimiento DATE,
     genero ENUM('M', 'F', 'Otro') DEFAULT 'Otro'
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 INSERT INTO usuarios (nombre, apellido, email, telefono, fecha_nacimiento, genero) VALUES
 ('Alessandro', 'Aguayo', 'alessandro.aguayo@email.com', '70000001', '2000-01-15', 'M'),
@@ -20,8 +20,6 @@ INSERT INTO usuarios (nombre, apellido, email, telefono, fecha_nacimiento, gener
 ('Abigail Yesenia', 'Huanca Poma', 'abigail.huanca@email.com', '70000004', '2002-03-18', 'F'),
 ('Pablo Angel', 'Churata Pablo', 'pablo.churata@email.com', '70000005', '1998-11-30', 'M');
 
-
---Tabla Huertos
 CREATE TABLE IF NOT EXISTS huertos (
     id_huerto INT AUTO_INCREMENT PRIMARY KEY,
     nombre VARCHAR(100) NOT NULL,
@@ -30,7 +28,7 @@ CREATE TABLE IF NOT EXISTS huertos (
     fecha_registro DATE DEFAULT (CURRENT_DATE)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
---Tabla Parcelas (relacionada con Huertos)
+-- Tabla Parcelas (relacionada con Huertos)
 CREATE TABLE IF NOT EXISTS parcelas (
     id_parcela INT AUTO_INCREMENT PRIMARY KEY,
     id_huerto INT NOT NULL,
@@ -38,28 +36,24 @@ CREATE TABLE IF NOT EXISTS parcelas (
     area_m2 DECIMAL(8,2) NOT NULL,
     tipo_suelo VARCHAR(50),
     disponible BOOLEAN DEFAULT TRUE,
-    CONSTRAINT fk_parcela_huerto 
-        FOREIGN KEY (id_huerto) REFERENCES huertos(id_huerto) 
-        ON DELETE CASCADE 
-        ON UPDATE  
+    CONSTRAINT fk_parcela_huerto
+        FOREIGN KEY (id_huerto) REFERENCES huertos(id_huerto)
+        ON DELETE CASCADE
+        ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
---Datos de prueba
-INSERT INTO huertos (nombre, ubicacion, superficie_total_m2) VALUES 
+INSERT INTO huertos (nombre, ubicacion, superficie_total_m2) VALUES
 ('Huerto Comunitario Don Musk', 'Zona Sur - Sector A, Calle 12', 500.00),
 ('Huerto Urbano El Mirador', 'Zona Norte - Av. Principal #45', 320.50),
 ('Huerto Ecológico La Pradera', 'Distrito Central - Parque Sur', 410.00);
 
-INSERT INTO parcelas (id_huerto, codigo_parcela, area_m2, tipo_suelo, disponible) VALUES 
+INSERT INTO parcelas (id_huerto, codigo_parcela, area_m2, tipo_suelo, disponible) VALUES
 (1, 'P-MUSK-01', 25.00, 'Franco-arenoso', FALSE),
 (1, 'P-MUSK-02', 25.00, 'Franco-arenoso', TRUE),
 (1, 'P-MUSK-03', 30.00, 'Humífero', TRUE),
 (2, 'P-MIR-01', 35.00, 'Arcilloso', FALSE),
 (2, 'P-MIR-02', 35.00, 'Franco', TRUE),
 (3, 'P-PRA-01', 40.00, 'Humífero', TRUE);
-
-
-
 
 -- MÓDULO 2: CATÁLOGO DE CULTIVOS Y SIEMBRAS
 -- Responsable: Integrante 3
@@ -105,10 +99,6 @@ INSERT INTO siembras (id_parcela, id_cultivo, id_usuario, fecha_siembra, fecha_e
 (1, 1, 1, '2026-08-01', '2026-10-15', 'activa', 'Siembra principal en parcela P-MUSK-01'),
 (4, 1, 2, '2026-08-05', '2026-10-20', 'activa', 'Siembra secundaria en parcela P-MIR-01'),
 (2, 3, 3, '2026-09-10', '2026-10-25', 'activa', 'Ciclo corto de lechuga');
-
---MÓDULO 3: COSECHAS E HISTORIAL (Integrante 4)
---Depende de: siembras, parcelas, huertos, cultivos
-
 
 -- Tabla cosechas (relacionada con siembras)
 CREATE TABLE IF NOT EXISTS cosechas (
