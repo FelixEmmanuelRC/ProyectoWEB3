@@ -1,15 +1,17 @@
 <!DOCTYPE html>
 <html lang="es">
+
 <head>
     <meta charset="UTF-8">
     <title>Gestión de Siembras</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
 </head>
+
 <body class="container mt-4">
     <h2>Gestión de Siembras</h2>
 
     <nav>
-         <a href="/">Inicio</a>
+        <a href="/">Inicio</a>
     </nav>
 
     <!-- Formulario para Crear / Editar -->
@@ -34,9 +36,9 @@
                     <div class="col-md-3 mb-3">
                         <label>Estado:</label>
                         <select id="estado" class="form-select">
-                            <option value="activa">Activa</option>
-                            <option value="cosechada">Cosechada</option>
-                            <option value="cancelada">Cancelada</option>
+                            <option value="sembrado">Sembrado</option>
+                            <option value="en crecimiento">En Crecimiento</option>
+                            <option value="cosechado">Cosechado</option>
                         </select>
                     </div>
                 </div>
@@ -86,15 +88,19 @@
             const data = await res.json();
             const tbody = document.getElementById('tablaSiembras');
             tbody.innerHTML = '';
-            
+
             data.forEach(s => {
                 tbody.innerHTML += `
                     <tr>
                         <td>${s.id_siembra}</td>
                         <td>${s.parcela_nombre || s.id_parcela}</td>
                         <td>${s.cultivo_nombre || s.id_cultivo}</td>
-                        <td>${s.fecha_siembra}</td>
-                        <td><span class="badge bg-${s.estado === 'activa' ? 'success' : 'secondary'}">${s.estado}</span></td>
+                        <td>${s.fecha_siembra ? s.fecha_siembra.split('T')[0] : ''}</td>
+                     <td>
+    <span class="badge bg-${s.estado === 'sembrado' ? 'success' : (s.estado === 'en crecimiento' ? 'warning text-dark' : 'primary')}">
+        ${s.estado}
+    </span>
+</td>
                         <td>
                             <button class="btn btn-sm btn-warning" onclick="editarSiembra(${s.id_siembra})">Editar</button>
                             <button class="btn btn-sm btn-danger" onclick="eliminarSiembra(${s.id_siembra})">Eliminar</button>
@@ -138,7 +144,7 @@
         // 3. DELETE: Eliminar
         async function eliminarSiembra(id) {
             if (!confirm('¿Seguro que quieres eliminar esta siembra?')) return;
-            
+
             const res = await fetch(`${API_URL}/${id}`, { method: 'DELETE' });
             if (res.ok) {
                 alert('Eliminado');
@@ -152,7 +158,7 @@
             const res = await fetch(API_URL);
             const data = await res.json();
             const s = data.find(x => x.id_siembra === id);
-            
+
             if (s) {
                 document.getElementById('id_siembra').value = s.id_siembra;
                 document.getElementById('id_parcela').value = s.id_parcela;
@@ -174,4 +180,5 @@
         cargarSiembras();
     </script>
 </body>
+
 </html>

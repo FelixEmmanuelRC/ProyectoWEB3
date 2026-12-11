@@ -806,7 +806,7 @@ def create_siembra():
     id_usuario = data.get('id_usuario')
     fecha_siembra = data.get('fecha_siembra')
     fecha_estimada = data.get('fecha_estimada_cosecha')
-    estado = data.get('estado', 'activa')
+    estado = data.get('estado', 'sembrado')
     observaciones = data.get('observaciones', '')
 
     if not id_parcela or not id_cultivo or not fecha_siembra:
