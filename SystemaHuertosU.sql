@@ -72,7 +72,7 @@ CREATE TABLE IF NOT EXISTS siembras (
     id_usuario INT NULL,
     fecha_siembra DATE NOT NULL,
     fecha_estimada_cosecha DATE NULL,
-    estado ENUM('sembrado', 'en crecimiento', 'cosechado', 'activa', 'cosechada', 'cancelada') DEFAULT 'sembrado',
+    estado ENUM('sembrado', 'en crecimiento', 'cosechado') DEFAULT 'sembrado',
     observaciones VARCHAR(255),
     CONSTRAINT fk_siembras_parcelas
         FOREIGN KEY (id_parcela) REFERENCES parcelas(id_parcela)
