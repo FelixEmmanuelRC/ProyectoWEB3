@@ -95,7 +95,7 @@
                         <td>${s.id_siembra}</td>
                         <td>${s.parcela_nombre || s.id_parcela}</td>
                         <td>${s.cultivo_nombre || s.id_cultivo}</td>
-                        <td>${s.fecha_siembra ? s.fecha_siembra.split('T')[0] : ''}</td>
+                       <td>${s.fecha_siembra ? s.fecha_siembra.substring(0, 10) : 'Sin fecha'}</td>
                      <td>
     <span class="badge bg-${s.estado === 'sembrado' ? 'success' : (s.estado === 'en crecimiento' ? 'warning text-dark' : 'primary')}">
         ${s.estado}
@@ -153,23 +153,34 @@
         }
 
         // 4. Cargar datos en el formulario para editar (parte visual del PUT)
-        async function editarSiembra(id) {
-            // Buscamos los datos actuales (podrías hacer una ruta GET /api/siembras/<id>)
-            const res = await fetch(API_URL);
-            const data = await res.json();
-            const s = data.find(x => x.id_siembra === id);
+       async function editarSiembra(id) {
+    const res = await fetch(API_URL);
+    const data = await res.json();
+    const s = data.find(x => x.id_siembra === id);
+    
+    if (s) {
+        document.getElementById('id_siembra').value = s.id_siembra;
+        document.getElementById('id_parcela').value = s.id_parcela;
+        document.getElementById('id_cultivo').value = s.id_cultivo;
+        document.getElementById('id_usuario').value = s.id_usuario || '';
 
-            if (s) {
-                document.getElementById('id_siembra').value = s.id_siembra;
-                document.getElementById('id_parcela').value = s.id_parcela;
-                document.getElementById('id_cultivo').value = s.id_cultivo;
-                document.getElementById('id_usuario').value = s.id_usuario || '';
-                document.getElementById('fecha_siembra').value = s.fecha_siembra.split('T')[0]; // Limpiar formato fecha
-                document.getElementById('fecha_estimada_cosecha').value = s.fecha_estimada_cosecha ? s.fecha_estimada_cosecha.split('T')[0] : '';
-                document.getElementById('estado').value = s.estado;
-                document.getElementById('observaciones').value = s.observaciones || '';
-            }
-        }
+        // Función auxiliar para limpiar la fecha de forma segura
+        const limpiarFecha = (fechaStr) => {
+            if (!fechaStr) return '';
+            // Si viene con el formato "Sat, 01 Aug 2026..." lo intentamos parsear
+            let dateObj = new Date(fechaStr);
+            if (isNaN(dateObj)) return ''; // Si no es válida, devuelve vacío
+            // Retorna en formato YYYY-MM-DD
+            return dateObj.toISOString().split('T')[0];
+        };
+
+        document.getElementById('fecha_siembra').value = limpiarFecha(s.fecha_siembra);
+        document.getElementById('fecha_estimada_cosecha').value = limpiarFecha(s.fecha_estimada_cosecha);
+        
+        document.getElementById('estado').value = s.estado;
+        document.getElementById('observaciones').value = s.observaciones || '';
+    }
+}
 
         function limpiarFormulario() {
             document.getElementById('siembraForm').reset();

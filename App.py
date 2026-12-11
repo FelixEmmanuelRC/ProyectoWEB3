@@ -784,7 +784,9 @@ def get_siembras():
             SELECT s.id_siembra, s.id_parcela, p.codigo_parcela AS parcela_nombre,
                    s.id_cultivo, c.nombre AS cultivo_nombre,
                    s.id_usuario, u.nombre AS usuario_nombre,
-                   s.fecha_siembra, s.fecha_estimada_cosecha, s.estado, s.observaciones
+                   DATE_FORMAT(s.fecha_siembra, '%d/%m/%Y') AS fecha_siembra, 
+                   DATE_FORMAT(s.fecha_estimada_cosecha, '%d/%m/%Y') AS fecha_estimada_cosecha, 
+                   s.estado, s.observaciones
             FROM siembras s
             LEFT JOIN parcelas p ON s.id_parcela = p.id_parcela
             LEFT JOIN cultivos c ON s.id_cultivo = c.id_cultivo
@@ -832,26 +834,55 @@ def create_siembra():
 def update_siembra(id_siembra):
     data = request.get_json(silent=True) or {}
 
+    id_parcela = data.get('id_parcela')
+    id_cultivo = data.get('id_cultivo')
+    id_usuario = data.get('id_usuario')
+    fecha_siembra = data.get('fecha_siembra')
+    fecha_estimada = data.get('fecha_estimada_cosecha')
     estado = data.get('estado')
     observaciones = data.get('observaciones')
-    fecha_estimada = data.get('fecha_estimada_cosecha')
 
+    # Si el JS envía la fecha vacía por error, no rebotamos la petición, 
+    # simplemente no actualizamos esa columna (o le ponemos NULL si es la estimada).
+    if fecha_estimada == "": fecha_estimada = None
+    
+    if fecha_siembra and '/' in fecha_siembra:
+        partes = fecha_siembra.split('/')
+        fecha_siembra = f"{partes[2]}-{partes[1]}-{partes[0]}"
+
+    if fecha_estimada and '/' in fecha_estimada:
+        partes = fecha_estimada.split('/')
+        fecha_estimada = f"{partes[2]}-{partes[1]}-{partes[0]}"
+    
     cur = get_cursor()
     try:
-        query = """
-            UPDATE siembras
-            SET estado = %s, observaciones = %s, fecha_estimada_cosecha = %s
-            WHERE id_siembra = %s
-        """
-        cur.execute(query, (estado, observaciones, fecha_estimada, id_siembra))
+        # Construimos la consulta dinámicamente para no fallar si falta un dato
+        update_fields = []
+        params = []
+
+        if id_parcela: update_fields.append("id_parcela = %s"); params.append(id_parcela)
+        if id_cultivo: update_fields.append("id_cultivo = %s"); params.append(id_cultivo)
+        if id_usuario is not None: update_fields.append("id_usuario = %s"); params.append(id_usuario if id_usuario != "" else None)
+        if fecha_siembra: update_fields.append("fecha_siembra = %s"); params.append(fecha_siembra)
+        if fecha_estimada is not None: update_fields.append("fecha_estimada_cosecha = %s"); params.append(fecha_estimada)
+        if estado: update_fields.append("estado = %s"); params.append(estado)
+        if observaciones is not None: update_fields.append("observaciones = %s"); params.append(observaciones)
+
+        if not update_fields:
+            return jsonify({"error": "No hay campos para actualizar"}), 400
+
+        params.append(id_siembra)
+        query = f"UPDATE siembras SET {', '.join(update_fields)} WHERE id_siembra = %s"
+        
+        cur.execute(query, tuple(params))
         mysql.connection.commit()
+        
         return jsonify({"mensaje": f"Siembra {id_siembra} actualizada correctamente"}), 200
     except Exception as e:
         mysql.connection.rollback()
         return jsonify({"error": str(e)}), 500
     finally:
         cur.close()
-
 
 @app.route('/api/siembras/<int:id_siembra>', methods=['DELETE'])
 def delete_siembra(id_siembra):
